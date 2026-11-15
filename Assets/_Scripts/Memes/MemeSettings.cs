@@ -56,6 +56,13 @@ public class MemeSettings : ScriptableObject
     [Tooltip("Last resort for any meme change with no sound of its own nor of its meme: meme sounds that any meme can use")]
     public AudioClip[] fallbackSounds;
 
+    [Header("Raffle music (a meme that wins the randomizer: its Raffle Sound, else its Base sound)")]
+    [Tooltip("Off: it loops, quieter, while its way rises, until a sound of the meme cuts it (a change, picking it up). " +
+             "On: it plays once, and picking it up is silent then")]
+    public bool raffleMusicOnce = false;
+    [Tooltip("Its volume while it loops")]
+    [Range(0f, 1f)] public float raffleVolume = 0.5f;
+
     [Header("Mist (MemeOrb): every change happens inside it")]
     [Tooltip("Seconds the fog takes to gather and hide the image (it is the warning that a change is coming)")]
     public float mistIn = 1f;

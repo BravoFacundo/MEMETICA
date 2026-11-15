@@ -17,6 +17,8 @@ using UnityEngine.Video;
 // (a video has no transparency: its sticker is a rectangle).
 // Sounds: each image has its own, next to it (Base's plays when you pick it up). An image without one: one of the
 // Fallback Sounds at random, else Fallback Sound, else MemeSettings' fallback. Picked up with no Base sound: Fallback Sound.
+// Every image fills its window (cut centered, no borders). Its Inspector: MemeDataEditor (a collectible is only its
+// Title and Base; the rest folded).
 [CreateAssetMenu(fileName = "MemeData", menuName = "Memetica/Meme Data")]
 public class MemeData : ScriptableObject
 {
@@ -31,11 +33,14 @@ public class MemeData : ScriptableObject
     public MemeImage baseImage = new MemeImage();
     [Tooltip("Its videos: Playing = they play from the start. On Pick Up = still on the first frame until you pick it up")]
     public VideoStart videoStart = VideoStart.Playing;
-    [Tooltip("Every image fills the whole window (as each image's Fill)")]
-    public bool fillAll = false;
 
-    // Shown filling the window: its own Fill, or Fill All
-    public bool Fills(MemeImage image) => fillAll || (image != null && image.fill);
+    [Header("Raffle (the randomizer)")]
+    [Tooltip("Plays when it wins the raffle, while its way rises (how: MemeSettings' Raffle Music). Empty: its Base sound")]
+    public AudioClip raffleSound;
+
+    // What plays when it wins the raffle: Raffle Sound, else its Base sound
+    public AudioClip RaffleSound => raffleSound != null ? raffleSound : BaseSound;
+
 
     [Header("Variants")]
     [Tooltip("While falling into the void (or found after its meteor). Empty: nothing happens")]
@@ -65,7 +70,9 @@ public class MemeData : ScriptableObject
     public AudioClip BaseSound => baseImage != null && baseImage.sound != null ? baseImage.sound : fallbackSound;
 }
 
-// One image of a meme: a picture, a video, or both (the picture until the video shows its first frame)
+// One image of a meme: a picture or a video. A video shows its still (baked) until it plays, and has its own sound if
+// it has an audio track (else Sound). A change's sound loops while it shows (it hides after a while anyway); the
+// base's plays once when you pick it up (its looping music is the raffle's: MemeSettings)
 [System.Serializable]
 public class MemeImage
 {
@@ -73,22 +80,31 @@ public class MemeImage
     public string windowTitle;
     public Texture2D picture;
     public VideoClip video;
-    [Tooltip("Its sound (empty: the meme's lists, then the fallback)")]
+    [Tooltip("Its sound, when it is a picture or a video without sound (empty: the meme's fallbacks)")]
     public AudioClip sound;
-    [Tooltip("The sound loops while this image shows")]
-    public bool loop;
-    [Tooltip("Fills the whole window, cutting what is left over (centered): a square meme in the wider window, without borders")]
-    public bool fill;
-    [Tooltip("A video: its own sound plays (instead of Sound and the fallback sounds). The base's only while you carry it")]
-    public bool videoSound;
+
+    // A video with an audio track: that is its sound (Sound isn't used)
+    public bool VideoSound => video != null && video.audioTrackCount > 0;
+
+    // A video's start, black bars and still: Memetica > Memes > Bake Video Stills (in Play) finds them (MemeStills)
+    [Tooltip("A video: it starts and loops from this frame (its first with something to see; the still is it). " +
+             "-1: not baked (found while playing)")]
+    public int startFrame = -1;
+    [Tooltip("Start Frame is yours: the bake leaves it as it is (and makes the still from it)")]
+    public bool startByHand;
+    [Tooltip("A video: the part that is the image, without its black bars (0-1: x, y from the bottom left, width, height)")]
+    public Rect crop = new Rect(0f, 0f, 1f, 1f);
+    [Tooltip("Crop is yours: the bake leaves it as it is")]
+    public bool cropByHand;
+    [Tooltip("A video: its Start Frame, cut (the MemeDex shows it). Made by the bake, next to the video (_Still.png)")]
+    public Texture2D still;
 
     public static bool Exists(MemeImage image) => image != null && (image.picture != null || image.video != null);
 }
 
-// A sound of a change. Loop: it keeps playing while that change shows, and stops when the meme goes back
+// A fallback sound of a change (it loops while that change shows, as every change's sound)
 [System.Serializable]
 public class MemeSound
 {
     public AudioClip clip;
-    public bool loop;
 }

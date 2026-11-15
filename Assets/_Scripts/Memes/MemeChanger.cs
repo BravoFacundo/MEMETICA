@@ -29,7 +29,8 @@ public abstract class MemeChanger : Meme
     private MemeImage shown;                // the image showing now
     private VideoPlayer videoPlayer;        // plays the shown image's video (made on the first one)
     private bool showingVideoFrame;         // showing the video's frames (not its picture)
-    private Texture videoTexture;           // the video texture it shows
+    private Texture videoTexture;           // the video player's texture (with its black bars, if it has any)
+    private RenderTexture cutVideo;         // the frame without the video's black bars (MemeStills.Crop), when it has them
     private bool videoStarted;              // picked up once (MemeData Video Start = On Pick Up: till then, still)
     private bool VideoWaits => !videoStarted && Data != null && Data.videoStart == MemeData.VideoStart.OnPickUp;
     private bool hasMeme;                   // off: no MemeData, a plain carryable meme
@@ -168,6 +169,7 @@ public abstract class MemeChanger : Meme
     // Null: empty again
     public void SetMeme(MemeData meme)
     {
+        StopRaffleMusic();
         StopChanges();
         if (sweepRoutine != null) { StopCoroutine(sweepRoutine); sweepRoutine = null; }
         if (videoPlayer != null) videoPlayer.Stop();
@@ -230,8 +232,7 @@ public abstract class MemeChanger : Meme
         ImageOwner = null;
         SetMeme(winner);
         Play(win != null ? win : Settings.changeClip);
-        PlayGrab(winner.BaseSound);
-        grabHeard = true;   // picking it up from the pedestal next: no sound again
+        PlayRaffleMusic(winner);
         StartCoroutine(Flash(1f));
     }
 
@@ -277,12 +278,13 @@ public abstract class MemeChanger : Meme
     // Picked up: the meme's own sound (Base.mp3). Not over a change showing (its sound goes on to the end)
     protected override void OnPickedUp()
     {
+        StopRaffleMusic();   // (picked up: the raffle's music ends)
         StartVideo();
         if (grabHeard) { grabHeard = false; return; }   // just won in the raffle: its sound was already heard
         if (pendingImage != null && (!pendingNeedsAway || playerWentAway)) return;   // a change about to show (its own sound): not both at once
         if (hasMeme && changeRoutine == null && revealRoutine == null)
         {
-            if (BaseImage != null && BaseImage.videoSound && BaseImage.video != null) RestartVideo();   // its video's sound, from the start
+            if (BaseImage != null && BaseImage.VideoSound) RestartVideo();   // its video's sound, from the start
             else PlayGrab(Data.BaseSound);
         }
     }
@@ -621,8 +623,9 @@ public abstract class MemeChanger : Meme
     // else its Fallback Sound; else MemeSettings' fallback. Returns its length (0: none, or a loop)
     float PlayChange(MemeImage image)
     {
-        if (image.video != null && image.videoSound) { FadeOutMemeSound(); return (float)image.video.length; }   // its video's own sound
-        MemeSound sound = image.sound != null ? new MemeSound { clip = image.sound, loop = image.loop }   // its own, next to it
+        StopRaffleMusic();   // (a change cuts the raffle's music)
+        if (image.VideoSound) { FadeOutMemeSound(); return (float)image.video.length; }   // its video's own sound
+        MemeSound sound = image.sound != null ? new MemeSound { clip = image.sound }   // its own, next to it
                         : Pick(Data.fallbackSounds)
                         ?? (Data.fallbackSound != null ? new MemeSound { clip = Data.fallbackSound } : null);
         if (sound == null)
@@ -634,15 +637,61 @@ public abstract class MemeChanger : Meme
         // One at a time: the previous change's sound fades out quickly (hopping islands fast doesn't pile them up)
         FadeOutMemeSound();
         memeSource.clip = sound.clip;
-        memeSource.loop = sound.loop;   // a loop lasts until it goes back (ShowBase)
+        memeSource.loop = true;   // every change's sound loops while it shows, until it goes back (ShowBase)
         memeSource.Play();
-        if (DebugTools.LogMemeSounds) Debug.Log($"[Meme sound] {name}: {sound.clip.name} (change: {(image == Data.fall ? "Fall" : image == Data.leave ? "Leave" : "Move")}{(sound.loop ? ", loop" : "")}) frame {Time.frameCount}", this);
-        return sound.loop ? 0f : sound.clip.length;
+        if (DebugTools.LogMemeSounds) Debug.Log($"[Meme sound] {name}: {sound.clip.name} (change: {(image == Data.fall ? "Fall" : image == Data.leave ? "Leave" : "Move")}) frame {Time.frameCount}", this);
+        return sound.clip.length;   // (one pass: changes that last as long as their sound still do; longer ones hear it again)
     }
 
     // The sound playing now goes on in the other source, fading out in Sound Cut Fade (not cut dry)
     private AudioSource fadingSource;
     private Coroutine fading;
+    // Won the raffle (RandomizerPedestal): its Raffle Sound while its way rises. Loop: on and on, quieter, until a sound
+    // of the meme cuts it (StopRaffleMusic: a change, picking it up, another meme). Once: one time, and picking it up
+    // is silent then (it was just heard)
+    private AudioSource raffleSource;
+    void PlayRaffleMusic(MemeData winner)
+    {
+        AudioClip clip = winner != null ? winner.RaffleSound : null;
+        if (clip == null) return;
+        if (Settings.raffleMusicOnce)
+        {
+            PlayGrab(clip);
+            grabHeard = true;   // picking it up from the pedestal next: no sound again
+            return;
+        }
+        if (raffleSource == null)
+        {
+            raffleSource = gameObject.AddComponent<AudioSource>();
+            raffleSource.playOnAwake = false; raffleSource.spatialBlend = 1f; raffleSource.minDistance = 6f;
+        }
+        raffleToken++;   // (a fade still going doesn't cut this one)
+        raffleFading = false;
+        raffleSource.clip = clip;
+        raffleSource.loop = true;
+        raffleSource.volume = Settings.raffleVolume;
+        raffleSource.Play();
+    }
+
+    void StopRaffleMusic()
+    {
+        if (raffleSource == null || !raffleSource.isPlaying || raffleFading) return;
+        StartCoroutine(FadeRaffle(0.4f));
+    }
+
+    private bool raffleFading;
+    private int raffleToken;
+    IEnumerator FadeRaffle(float seconds)
+    {
+        raffleFading = true;
+        int token = raffleToken;
+        float from = raffleSource.volume;
+        for (float t = 0f; t < seconds && token == raffleToken; t += Time.deltaTime) { raffleSource.volume = Mathf.Lerp(from, 0f, t / seconds); yield return null; }
+        if (token != raffleToken) yield break;
+        raffleSource.Stop();
+        raffleFading = false;
+    }
+
     void FadeOutMemeSound()
     {
         if (fadingSource == null || !memeSource.isPlaying || Settings.soundCutFade <= 0f) { memeSource.Stop(); return; }
@@ -687,6 +736,7 @@ public abstract class MemeChanger : Meme
     void PlayGrab(AudioClip clip, [System.Runtime.CompilerServices.CallerMemberName] string why = "")
     {
         if (clip == null || Time.time < grabSoundEnds) return;
+        StopRaffleMusic();   // (picking it up cuts the raffle's music)
         grabSoundEnds = Time.time + clip.length;
         AudioManager.MemeSounding(clip.length);
         Play(clip, why);
@@ -802,8 +852,13 @@ public abstract class MemeChanger : Meme
         if (!MemeImage.Exists(image)) return;
         shown = image;
         showingVideoFrame = false;
-        RenderTexture frame = image.video != null && image.picture == null && stills.TryGetValue(image.video, out RenderTexture f) ? f : null;
-        if (image.picture == null && frame == null && videoTexture != null && displayedTexture == videoTexture) HoldFrame();   // (not black meanwhile)
+        Texture frame = null;   // a video: its still (baked, or made while playing), else a frame of it already seen
+        if (image.video != null && image.picture == null)
+        {
+            frame = MemeStills.Get(image);
+            if (frame == null && stills.TryGetValue(image.video, out RenderTexture kept)) frame = kept;
+        }
+        if (image.picture == null && frame == null && videoTexture != null && displayedTexture != null && (displayedTexture == videoTexture || displayedTexture == cutVideo)) HoldFrame();   // (not black meanwhile)
         if (image.picture != null) Display(image.picture);
         else if (frame != null) Display(frame);
         OnImageShown(image);
@@ -812,13 +867,15 @@ public abstract class MemeChanger : Meme
 
         if (image.video == null) { if (videoPlayer != null) videoPlayer.Stop(); return; }
         if (videoPlayer == null) videoPlayer = CreateVideoPlayer();
-        VideoAudioOutputMode audio = image.videoSound ? VideoAudioOutputMode.AudioSource : VideoAudioOutputMode.None;
+        VideoAudioOutputMode audio = image.VideoSound ? VideoAudioOutputMode.AudioSource : VideoAudioOutputMode.None;
         if (videoPlayer.clip != image.video || videoPlayer.audioOutputMode != audio)
         {
             videoPlayer.Stop();
             videoPlayer.clip = image.video;
             videoPlayer.audioOutputMode = audio;
-            if (image.videoSound) { videoPlayer.EnableAudioTrack(0, true); videoPlayer.SetTargetAudioSource(0, videoAudio); }
+            long start = MemeStills.StartFrame(image);   // (its first frame with something to see: as the MemeDex)
+            if (start > 0) videoPlayer.frame = start;
+            if (image.VideoSound) { videoPlayer.EnableAudioTrack(0, true); videoPlayer.SetTargetAudioSource(0, videoAudio); }
         }
         videoPlayer.Play();
     }
@@ -830,13 +887,18 @@ public abstract class MemeChanger : Meme
         // Showing it: the build's player may hand a new texture later (the old one would stay black): follow it
         if (showingVideoFrame)
         {
-            if (videoPlayer.texture != null && videoPlayer.texture != videoTexture) Display(videoTexture = videoPlayer.texture);
-            if (videoPlayer.frame >= StillFrame) KeepStill(shown.video, videoPlayer.texture);   // (well into it: not a black frame)
+            if (videoPlayer.texture != null)
+            {
+                videoTexture = videoPlayer.texture;
+                Texture frame = WithoutBars(videoTexture);   // (cut again every frame: the video moves)
+                if (frame != displayedTexture) Display(frame);
+            }
+            if (videoPlayer.frame >= StillFrame) KeepStill(shown.video, displayedTexture);   // (well into it: not a black frame)
             return;
         }
         // Its first frames come black (the decoder starting): until then the picture before stays, never black
         if (!videoPlayer.isPlaying || videoPlayer.frame < FirstShownFrame || videoPlayer.texture == null) return;
-        Display(videoTexture = videoPlayer.texture);
+        Display(WithoutBars(videoTexture = videoPlayer.texture));
         showingVideoFrame = true;
         if (VideoWaits) videoPlayer.Pause();   // its first frame, until picked up
     }
@@ -846,13 +908,29 @@ public abstract class MemeChanger : Meme
     private Texture displayedTexture;
     void HoldFrame()
     {
-        if (held == null || held.width != videoTexture.width || held.height != videoTexture.height)
+        Texture source = displayedTexture;   // (the video's frame, without its bars if it had them)
+        if (held == null || held.width != source.width || held.height != source.height)
         {
             if (held != null) held.Release();
-            held = new RenderTexture(videoTexture.width, videoTexture.height, 0) { name = name + " (held frame)" };
+            held = new RenderTexture(source.width, source.height, 0) { name = name + " (held frame)" };
         }
-        Graphics.Blit(videoTexture, held);
+        Graphics.Blit(source, held);
         Display(held);
+    }
+
+    // The video's frame without the black bars recorded in it (MemeStills found them: Crop). None: the frame as it is
+    Texture WithoutBars(Texture raw)
+    {
+        Rect crop = MemeStills.Crop(shown);
+        if (raw == null || (crop.width >= 0.999f && crop.height >= 0.999f)) return raw;
+        int w = Mathf.Max(2, Mathf.RoundToInt(raw.width * crop.width)), h = Mathf.Max(2, Mathf.RoundToInt(raw.height * crop.height));
+        if (cutVideo == null || cutVideo.width != w || cutVideo.height != h)
+        {
+            if (cutVideo != null) cutVideo.Release();
+            cutVideo = new RenderTexture(w, h, 0) { name = name + " (video without bars)" };
+        }
+        Graphics.Blit(raw, cutVideo, crop.size, crop.position);
+        return cutVideo;
     }
 
     // Every texture shown goes through here (so it knows what is on screen)
@@ -879,6 +957,7 @@ public abstract class MemeChanger : Meme
         foreach (RenderTexture rt in stills.Values) if (rt != null) rt.Release();
         stills.Clear();
         if (held != null) held.Release();
+        if (cutVideo != null) cutVideo.Release();
     }
 
     // Plays to a texture we read (no render texture), looping and silent (the change sounds are its sound)
@@ -890,6 +969,7 @@ public abstract class MemeChanger : Meme
         player.renderMode = VideoRenderMode.APIOnly;
         player.audioOutputMode = VideoAudioOutputMode.None;
         player.skipOnDrop = true;
+        player.loopPointReached += vp => { long start = MemeStills.StartFrame(shown); if (start > 0) vp.frame = start; };   // (loops from its Start Frame, not its black start)
         videoAudio = gameObject.AddComponent<AudioSource>();   // its own sound (MemeImage Video Sound)
         videoAudio.playOnAwake = false; videoAudio.spatialBlend = 1f; videoAudio.minDistance = 4f;
         return player;
@@ -912,7 +992,8 @@ public abstract class MemeChanger : Meme
     public void RestartVideo()
     {
         if (videoPlayer == null || shown == null || shown.video == null) return;
-        videoPlayer.time = 0;
+        StopRaffleMusic();
+        videoPlayer.frame = MemeStills.StartFrame(shown);   // (from its first frame with something to see)
         videoPlayer.Play();
     }
 

@@ -68,10 +68,10 @@ public class DexCollectible : MonoBehaviour
         source = gameObject.AddComponent<AudioSource>();
         source.playOnAwake = false;
         source.spatialBlend = 0f;
-        bool videoSound = window.Data != null && window.Data.baseImage != null && window.Data.baseImage.videoSound && window.Data.baseImage.video != null;
+        bool videoSound = window.Data != null && window.Data.baseImage != null && window.Data.baseImage.VideoSound;
         if (videoSound) { window.ForceVideoSound = true; window.RestartVideo(); }   // its video's own sound
         AudioClip clip = window.Data != null && !videoSound ? window.Data.BaseSound : null;
-        if (clip != null) { source.clip = clip; source.loop = window.Data.baseImage != null && window.Data.baseImage.loop; source.Play(); }
+        if (clip != null) { source.clip = clip; source.loop = true; source.Play(); }   // (loops while it shows: Show Time cuts it)
         if (unlockClip != null) source.PlayOneShot(unlockClip);
 
         // To its HUD place; near the end the 3D one hides and the HUD one shows (as MemeDock)
@@ -121,7 +121,7 @@ public class DexCollectible : MonoBehaviour
     {
         if (showFor == ShowFor.Fixed || window.Data == null) return showTime;
         float content = 0f;
-        AudioClip sound = window.Data.baseImage != null && window.Data.baseImage.videoSound ? null : window.Data.BaseSound;
+        AudioClip sound = window.Data.baseImage != null && window.Data.baseImage.VideoSound ? null : window.Data.BaseSound;
         if (sound != null) content = sound.length;
         else if (window.Data.baseImage != null && window.Data.baseImage.video != null) content = (float)window.Data.baseImage.video.length;
         if (content <= 0f) return showTime;

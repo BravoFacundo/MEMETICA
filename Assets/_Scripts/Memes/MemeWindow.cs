@@ -258,16 +258,13 @@ public class MemeWindow : MemeChanger
         if (OnScreen && HudWindow.Instance != null) HudWindow.Instance.SetTitle(title);
     }
 
-    // Fill (MemeData): this image covers the whole window
+    // Every image covers the whole window (cut centered, no borders)
     const int TitleOrder = 10;   // (Order in Layer: after the frame's)
-    private bool shownFill;
     protected override void OnImageShown(MemeImage image)
     {
-        MemeData owner = ImageOwner != null ? ImageOwner : Data;   // (raffling: the candidate's own Fill)
-        shownFill = owner != null ? owner.Fills(image) : image != null && image.fill;
         SetTitle(TitleOf(image));
-        Set(b => b.SetFloat(FillId, shownFill ? 1f : 0f));
-        if (OnScreen && HudWindow.Instance != null) HudWindow.Instance.SetFill(shownFill);
+        Set(b => b.SetFloat(FillId, 1f));
+        if (OnScreen && HudWindow.Instance != null) HudWindow.Instance.SetFill(true);
     }
 
     protected override void ShowTexture(Texture texture)
@@ -295,7 +292,7 @@ public class MemeWindow : MemeChanger
     public void MirrorTo(HudWindow hud)
     {
         if (hud == null) return;
-        hud.SetFill(shownFill);
+        hud.SetFill(true);
         hud.SetTitle(shownTitle);
         if (shownTexture != null) hud.SetTexture(shownTexture); else hud.SetEmpty();
         hud.SetCover(shownCover);

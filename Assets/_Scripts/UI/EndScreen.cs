@@ -124,7 +124,7 @@ public class EndScreen : MonoBehaviour
         lastMemePicture.enabled = image != null;
         StopVideo();
         if (image == null) return;
-        fill = image.fill;
+        fill = true;   // (every meme fills its window)
         if (image.picture != null) { lastMemePicture.texture = image.picture; Fit(image.picture.width, image.picture.height); }
         else PlayVideo(image.video);
     }

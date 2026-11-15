@@ -21,13 +21,13 @@
 //     Move_01…     the sound of that Move
 //     Fall, Leave  their sounds (Fall_02… for more, picked at random)
 //     any other    the meme's sounds
-//     "Loop" in the suffix (Move_06_NyanCatLoop) plays it in a loop while that change shows
+//     (every change's sound loops while it shows; "Loop" in a name is only a name now)
 //   → <Meme>/MemeData_<Meme>.asset (older ones: <Prefix>_Data, still updated if there's no MemeData_ one).
 //     Each image gets its sound next to it (Base, Move_01…, Fall, Leave); one you set there by hand stays
 // Subfolders (Old, Materials) are not read. Sticker pictures are set up for the shader (alpha is transparency,
 // mipmaps for the border, clamped, their proportion kept, up to 2048). Any proportion works: the meme shows whole in
 // the orb and in the window; 1266 x 1024 fills the window's hole exactly. Run it again after any change: it keeps what you set by hand (title,
-// loops). Older names still work: original = Base, drop = Leave. The Console lists each meme and what it lacks.
+// sounds, what the bake wrote). Older names still work: original = Base, drop = Leave. The Console lists each meme and what it lacks.
 
 using System.Collections.Generic;
 using System.IO;
@@ -202,22 +202,24 @@ public static class MemeImportTool
         return data;
     }
 
-    // What was set by hand on the image stays on reimport: its Window Title, Fill, and its sound (unless a file replaces it)
+    // What was set on the image stays on reimport: its Window Title, what the bake wrote (same video), and its sound
+    // (unless a file replaces it)
     static void KeepSound(MemeImage image, MemeImage old)
     {
         if (image == null || old == null) return;
         if (string.IsNullOrEmpty(image.windowTitle)) image.windowTitle = old.windowTitle;
-        image.fill |= old.fill;
-        image.videoSound |= old.videoSound;
-        if (image.sound != null) return;
-        image.sound = old.sound;
-        image.loop = old.loop;
+        if (image.video != null && image.video == old.video)   // (Bake Video Stills: kept while the video is the same)
+        {
+            image.startFrame = old.startFrame; image.startByHand = old.startByHand;
+            image.crop = old.crop; image.cropByHand = old.cropByHand;
+            image.still = old.still;
+        }
+        if (image.sound == null) image.sound = old.sound;
     }
 
     static void SetSound(MemeImage image, MemeSound sound)
     {
         if (image == null || sound == null || sound.clip == null) return;
-        image.loop = sound.loop || (image.sound == sound.clip && image.loop);   // (a loop set by hand for that clip stays)
         image.sound = sound.clip;
     }
 
@@ -319,16 +321,9 @@ public static class MemeImportTool
     }
 
     static MemeSound[] Sounds(IEnumerable<Parsed> files, MemeSound[] before) =>
-        files.OrderBy(f => f.path).Select(f => Sound(f, before)).ToArray();
+        files.OrderBy(f => f.path).Select(f => new MemeSound { clip = Load<AudioClip>(f.path) }).ToArray();
 
-    // Loop: "loop" in its suffix, or set by hand before for that clip
-    static MemeSound Sound(Parsed file, MemeSound[] before)
-    {
-        AudioClip clip = Load<AudioClip>(file.path);
-        MemeSound old = clip != null && before != null ? before.FirstOrDefault(s => s != null && s.clip == clip) : null;
-        bool loopInName = file.suffix != null && file.suffix.Contains("loop");
-        return new MemeSound { clip = clip, loop = loopInName || (old != null && old.loop) };
-    }
+    static MemeSound Sound(Parsed file, MemeSound[] before) => new MemeSound { clip = Load<AudioClip>(file.path) };   // (none: no clip)
 
     static int Count(MemeSound[] sounds) => sounds == null ? 0 : sounds.Count(s => s != null && s.clip != null);
     static T Load<T>(string path) where T : Object => path != null ? AssetDatabase.LoadAssetAtPath<T>(path) : null;

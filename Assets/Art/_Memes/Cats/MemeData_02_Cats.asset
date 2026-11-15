@@ -21,6 +21,16 @@ MonoBehaviour:
     loop: 1
     fill: 1
     videoSound: 1
+    startFrame: 3
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 1
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: d0acfb4ba89169946bb940df5681df06, type: 3}
   videoStart: 0
   fillAll: 1
   fall:
@@ -31,6 +41,16 @@ MonoBehaviour:
     loop: 1
     fill: 1
     videoSound: 1
+    startFrame: 3
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 1
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: 233273031e9a06e4ab6050ef2da8ac6e, type: 3}
   leave:
     windowTitle: SadCat.jpg
     picture: {fileID: 0}
@@ -39,6 +59,16 @@ MonoBehaviour:
     loop: 0
     fill: 1
     videoSound: 1
+    startFrame: 3
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 1
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: 85e86ae6c01f8f9479b7ff288afca777, type: 3}
   variants:
   - windowTitle: PianoCat.mov
     picture: {fileID: 0}
@@ -47,6 +77,16 @@ MonoBehaviour:
     loop: 0
     fill: 1
     videoSound: 1
+    startFrame: 14
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0.1484375
+      y: 0
+      width: 0.7109375
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: 2673c4dbfcd0b234bb5cb6ac6ca5140e, type: 3}
   - windowTitle: Uiiai.mp4
     picture: {fileID: 0}
     video: {fileID: 32900000, guid: 8358963c65a5a6b4188c27ce2e003d3c, type: 3}
@@ -54,6 +94,16 @@ MonoBehaviour:
     loop: 1
     fill: 1
     videoSound: 1
+    startFrame: 0
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 1
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: ace7125be28f8d447b0b06b70cfb6308, type: 3}
   - windowTitle: BongoCAT.mp4
     picture: {fileID: 0}
     video: {fileID: 32900000, guid: 2223694f0e2268f40b4504a8ecee5b38, type: 3}
@@ -61,6 +111,16 @@ MonoBehaviour:
     loop: 1
     fill: 1
     videoSound: 1
+    startFrame: 0
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 1
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: a2f3cb5ff4749db4584868a1adc99224, type: 3}
   - windowTitle: HappyCat.mov
     picture: {fileID: 0}
     video: {fileID: 32900000, guid: 6f7b9188d0ad64c4baa53af4643c64d2, type: 3}
@@ -68,11 +128,17 @@ MonoBehaviour:
     loop: 1
     fill: 1
     videoSound: 1
+    startFrame: 3
+    startByHand: 0
+    crop:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 1
+      height: 1
+    cropByHand: 0
+    still: {fileID: 2800000, guid: ad77ec276becdcf4abc31192937b5748, type: 3}
   fallbackSound: {fileID: 0}
   fallbackSounds: []
-  moveSounds: []
-  fallSounds: []
-  leaveSounds: []
-  sounds: []
   hints: []
   references: []

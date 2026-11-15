@@ -16,7 +16,8 @@ using UnityEngine;
 // (OnlineScoreBoard); not sent (no internet), it goes next time the game opens online (ScoreUploader). Expo: only here,
 // until uploaded by hand (the debug console in the build: ScoreConsole; Memetica > Scores in the Editor). Uploaded:
 // marked so. Test (the console marks it): never goes online.
-// Medals (to decide; for now): Gold, all the memes (Perfect); Silver, no falls (Flawless).
+// Medals: Silver, every meme (Perfect); Gold, every meme without falling into the void (Perfect and Flawless: the
+// portal's way back doesn't count as a fall). The MemeDex does the same per row (MemeDexView: silver or gold stickers).
 public static class ScoreBoard
 {
     [System.Serializable]
@@ -39,7 +40,7 @@ public static class ScoreBoard
 
         public bool Flawless => falls == 0;   // (-1: not known)
         public bool Perfect => total > 0 && Count >= total;
-        public Medal Medal => Perfect ? Medal.Gold : Flawless ? Medal.Silver : Medal.None;
+        public Medal Medal => !Perfect ? Medal.None : Flawless ? Medal.Gold : Medal.Silver;
     }
 
     public enum Medal { None, Silver, Gold }
