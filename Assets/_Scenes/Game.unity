@@ -74937,13 +74937,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   arch: 0.5
-  bend: 0
+  bend: 5
   sVertical: 0
-  sHorizontal: 0
+  sHorizontal: 4.75
   size: 0.5
   sizeScale: 1
   gap: 0.5
-  spacing: 9.666446
+  spacing: 8.431255
   randomTurn: 25
   randomHeight: 0.15
   models:
@@ -74970,7 +74970,7 @@ MonoBehaviour:
   lastSize: 0.5
   lastSizeScale: 1
   lastGap: 0.5
-  lastSpacing: 9.666446
+  lastSpacing: 8.431255
 --- !u!114 &396384872
 MonoBehaviour:
   m_ObjectHideFlags: 0
